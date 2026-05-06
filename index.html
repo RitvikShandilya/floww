@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Match Day · Grocery flow</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #f0eee9; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif; color: #0e0e10; }
+  * { box-sizing: border-box; }
+  button { font-family: inherit; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="screens.jsx"></script>
+<script type="text/babel" src="screens-1.jsx"></script>
+<script type="text/babel" src="screens-2.jsx"></script>
+<script type="text/babel" src="screens-3.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+const FLOW = [
+  { id: 's1', label: '01 · Push notification' },
+  { id: 's2', label: '02 · Home (Match Day hero)' },
+  { id: 's3', label: '03 · Setup: home or stadium' },
+  { id: 's4', label: '04 · AI Match Basket' },
+  { id: 's5', label: '05 · Added to list' },
+  { id: 's6', label: '06 · Choose fulfillment' },
+  { id: 's7', label: '07 · Store availability' },
+  { id: 's8', label: '08 · Shopping mode' },
+  { id: 's9', label: '09 · Smart route' },
+  { id: 's10', label: '10 · Item collection' },
+  { id: 's11', label: '11 · Checkout' },
+  { id: 's12', label: '12 · Scan & Pay' },
+  { id: 's13', label: '13 · Post-match push' },
+  { id: 's14', label: '14 · Surprise deal' },
+  { id: 's15', label: '15 · Recovery meal' },
+  { id: 's16', label: '16 · Fortune wheel' },
+  { id: 's17', label: '17 · Recovery list' },
+];
+
+function PhoneFlow({ initialIdx = 0 }) {
+  const [idx, setIdx] = useState(initialIdx);
+  const [setupChoice, setSetupChoice] = useState('home');
+  const [fulfill, setFulfill] = useState('store');
+  const [mode, setMode] = useState('efficiency');
+  const t = useTweaks({ mode: 'efficiency', won: true });
+
+  useEffect(() => { setMode(t.mode); }, [t.mode]);
+
+  const go = (i) => setIdx(i);
+  const next = () => setIdx(i => Math.min(i + 1, FLOW.length - 1));
+  const back = () => setIdx(i => Math.max(i - 1, 0));
+
+  const screen = (() => {
+    switch (idx) {
+      case 0: return <S1_Lock onTap={next}/>;
+      case 1: return <S2_Home onContinue={next}/>;
+      case 2: return <S3_Setup choice={setupChoice} setChoice={setSetupChoice} onContinue={(v) => v === 'back' ? back() : next()} />;
+      case 3: return <S4_Basket onContinue={next} onBack={back} />;
+      case 4: return <S5_ListAdded onContinue={next} onBack={back} />;
+      case 5: return <S6_Fulfillment choice={fulfill} setChoice={setFulfill} onContinue={next} onBack={back} />;
+      case 6: return <S7_Store onContinue={next} onBack={back} />;
+      case 7: return <S8_Mode mode={mode} setMode={(m) => { setMode(m); t.set('mode', m); }} onContinue={next} onBack={back} />;
+      case 8: return <S9_Route mode={mode} onContinue={next} onBack={back} />;
+      case 9: return <S10_Collect onContinue={next} onBack={back} />;
+      case 10: return <S11_Checkout onContinue={next} onBack={back} />;
+      case 11: return <S12_Scan onContinue={next} onBack={back} />;
+      case 12: return <S13_PostMatch won={t.won} onTap={next} />;
+      case 13: return <S14_Deal won={t.won} onContinue={next} onBack={back} />;
+      case 14: return <S15_Recovery onContinue={next} onBack={back} />;
+      case 15: return <S16_Wheel onContinue={next} onBack={back} />;
+      case 16: return <S17_RecoveryList onBack={back} onRestart={() => setIdx(0)} />;
+      default: return null;
+    }
+  })();
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18, position: 'relative', minHeight: '100vh', padding: '40px 20px 80px' }}>
+      {/* Header */}
+      <div style={{ textAlign: 'center', marginBottom: 8 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: '#cc0814', letterSpacing: 0.6, textTransform: 'uppercase' }}>FRESH · Match Day Journey</div>
+        <div style={{ fontSize: 24, fontWeight: 700, color: '#0e0e10', letterSpacing: -0.5, marginTop: 4 }}>{FLOW[idx].label}</div>
+        <div style={{ fontSize: 13, color: '#6e6e73', marginTop: 4 }}>Tap inside the phone to advance · Use arrows to step</div>
+      </div>
+
+      {/* Step nav */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button onClick={back} disabled={idx === 0} style={{
+          width: 40, height: 40, borderRadius: 999, border: '0.5px solid #d8d6d2', background: '#fff',
+          cursor: idx === 0 ? 'default' : 'pointer', opacity: idx === 0 ? 0.4 : 1,
+        }}>‹</button>
+
+        <div style={{ display: 'flex', gap: 4, padding: '6px 10px', borderRadius: 999, background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.05)', maxWidth: 600, overflowX: 'auto' }}>
+          {FLOW.map((f, i) => (
+            <button key={f.id} onClick={() => go(i)} style={{
+              width: 24, height: 24, borderRadius: '50%', border: 'none',
+              background: i === idx ? '#cc0814' : (i < idx ? '#0e0e10' : '#e5e5ea'),
+              color: '#fff', fontSize: 10, fontWeight: 700, cursor: 'pointer',
+              flexShrink: 0,
+            }}>{i + 1}</button>
+          ))}
+        </div>
+
+        <button onClick={next} disabled={idx === FLOW.length - 1} style={{
+          width: 40, height: 40, borderRadius: 999, border: '0.5px solid #d8d6d2', background: '#fff',
+          cursor: idx === FLOW.length - 1 ? 'default' : 'pointer', opacity: idx === FLOW.length - 1 ? 0.4 : 1,
+        }}>›</button>
+      </div>
+
+      {/* Phone */}
+      <div data-screen-label={FLOW[idx].label}>
+        {screen}
+      </div>
+
+      {/* Bottom hint */}
+      <div style={{ fontSize: 12, color: '#6e6e73', marginTop: 10, textAlign: 'center', maxWidth: 480, lineHeight: 1.5 }}>
+        Open the canvas overview to see all 17 screens side by side · Toggle Tweaks (top right) for shopping mode and post-match win/loss state.
+      </div>
+
+      <a href="#canvas" onClick={(e) => { e.preventDefault(); window.parent.postMessage({type: '__navigate', view: 'canvas'}, '*'); document.getElementById('canvas-section').scrollIntoView({ behavior: 'smooth', block: 'start' }); }} style={{
+        position: 'fixed', top: 16, left: 16, padding: '8px 12px', borderRadius: 10,
+        background: '#fff', border: '0.5px solid #d8d6d2', textDecoration: 'none',
+        fontSize: 12, fontWeight: 600, color: '#0e0e10', boxShadow: '0 2px 6px rgba(0,0,0,0.05)',
+      }}>↓ View all screens</a>
+    </div>
+  );
+}
+
+const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+  "mode": "efficiency",
+  "won": true
+}/*EDITMODE-END*/;
+
+function useTweaks(defs) {
+  const [state, setState] = useState({ ...TWEAK_DEFAULTS, ...defs });
+  useEffect(() => {
+    const handler = (e) => {
+      if (e.data && e.data.type === '__activate_edit_mode') setEditOpen(true);
+      if (e.data && e.data.type === '__deactivate_edit_mode') setEditOpen(false);
+    };
+    window.addEventListener('message', handler);
+    window.parent.postMessage({type: '__edit_mode_available'}, '*');
+    return () => window.removeEventListener('message', handler);
+  }, []);
+  const [editOpen, setEditOpen] = useState(false);
+  const set = (k, v) => {
+    if (typeof k === 'object') {
+      setState(p => ({ ...p, ...k }));
+      window.parent.postMessage({type: '__edit_mode_set_keys', edits: k}, '*');
+    } else {
+      setState(p => ({ ...p, [k]: v }));
+      window.parent.postMessage({type: '__edit_mode_set_keys', edits: { [k]: v }}, '*');
+    }
+  };
+  return { ...state, set, editOpen, setEditOpen };
+}
+
+// Tweaks UI panel — rendered alongside the flow
+function TweaksOverlay() {
+  const t = useTweaks({});
+  if (!t.editOpen) return null;
+  return (
+    <div style={{
+      position: 'fixed', bottom: 24, right: 24, width: 280, zIndex: 200,
+      background: '#fff', borderRadius: 16, padding: 16,
+      boxShadow: '0 12px 40px rgba(0,0,0,0.18), 0 0 0 0.5px rgba(0,0,0,0.08)',
+      fontFamily: 'inherit',
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: '#0e0e10', letterSpacing: 0.4, textTransform: 'uppercase' }}>Tweaks</div>
+        <button onClick={() => { t.setEditOpen(false); window.parent.postMessage({type: '__edit_mode_dismissed'}, '*'); }} style={{
+          width: 24, height: 24, borderRadius: 6, border: 'none', background: '#f2f2f7', cursor: 'pointer',
+        }}>×</button>
+      </div>
+
+      <div style={{ marginBottom: 14 }}>
+        <div style={{ fontSize: 11, color: '#6e6e73', fontWeight: 600, marginBottom: 6, letterSpacing: 0.3, textTransform: 'uppercase' }}>Shopping mode</div>
+        <div style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 10, background: '#f2f2f7' }}>
+          {['efficiency', 'explore'].map(m => (
+            <button key={m} onClick={() => t.set('mode', m)} style={{
+              flex: 1, padding: '8px 10px', borderRadius: 8, border: 'none',
+              background: t.mode === m ? '#fff' : 'transparent',
+              color: t.mode === m ? '#0e0e10' : '#6e6e73',
+              fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              boxShadow: t.mode === m ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+            }}>{m === 'efficiency' ? 'Efficiency' : 'Explore'}</button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div style={{ fontSize: 11, color: '#6e6e73', fontWeight: 600, marginBottom: 6, letterSpacing: 0.3, textTransform: 'uppercase' }}>Post-match result</div>
+        <div style={{ display: 'flex', gap: 4, padding: 3, borderRadius: 10, background: '#f2f2f7' }}>
+          {[{v: true, l: 'Win 🎉'}, {v: false, l: 'Loss 💪'}].map(o => (
+            <button key={String(o.v)} onClick={() => t.set('won', o.v)} style={{
+              flex: 1, padding: '8px 10px', borderRadius: 8, border: 'none',
+              background: t.won === o.v ? '#fff' : 'transparent',
+              color: t.won === o.v ? '#0e0e10' : '#6e6e73',
+              fontSize: 13, fontWeight: 600, cursor: 'pointer',
+              boxShadow: t.won === o.v ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+            }}>{o.l}</button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Canvas overview
+function AllScreens() {
+  const [setupChoice, setSetupChoice] = useState('home');
+  const [fulfill, setFulfill] = useState('store');
+  const [mode, setMode] = useState('efficiency');
+  const t = useTweaks({});
+
+  const screens = [
+    { id: 's1', label: '01 · Push notification', el: <S1_Lock /> },
+    { id: 's2', label: '02 · Home (Match Day hero)', el: <S2_Home onContinue={() => {}} /> },
+    { id: 's3', label: '03 · Setup', el: <S3_Setup choice={setupChoice} setChoice={setSetupChoice} onContinue={() => {}} /> },
+    { id: 's4', label: '04 · AI Match Basket', el: <S4_Basket onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's5', label: '05 · Added to list', el: <S5_ListAdded onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's6', label: '06 · Fulfillment', el: <S6_Fulfillment choice={fulfill} setChoice={setFulfill} onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's7', label: '07 · Store availability', el: <S7_Store onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's8', label: '08 · Shopping mode', el: <S8_Mode mode={mode} setMode={setMode} onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's9', label: '09 · Smart route', el: <S9_Route onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's10', label: '10 · Item collection', el: <S10_Collect onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's11', label: '11 · Checkout', el: <S11_Checkout onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's12', label: '12 · Scan & Pay', el: <S12_Scan onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's13', label: '13 · Post-match push', el: <S13_PostMatch won={t.won} /> },
+    { id: 's14', label: '14 · Surprise deal', el: <S14_Deal won={t.won} onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's15', label: '15 · Recovery meal', el: <S15_Recovery onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's16', label: '16 · Fortune wheel', el: <S16_Wheel onContinue={() => {}} onBack={() => {}} /> },
+    { id: 's17', label: '17 · Recovery list', el: <S17_RecoveryList onBack={() => {}} onRestart={() => {}} /> },
+  ];
+
+  return (
+    <DesignCanvas>
+      <DCSection id="before" title="Before the match" subtitle="Notification → home → AI basket → fulfillment">
+        {screens.slice(0, 6).map(s => (
+          <DCArtboard key={s.id} id={s.id} label={s.label} width={390} height={844}>
+            {s.el}
+          </DCArtboard>
+        ))}
+      </DCSection>
+      <DCSection id="while" title="While shopping" subtitle="Store · mode · route · collect · pay">
+        {screens.slice(6, 12).map(s => (
+          <DCArtboard key={s.id} id={s.id} label={s.label} width={390} height={844}>
+            {s.el}
+          </DCArtboard>
+        ))}
+      </DCSection>
+      <DCSection id="after" title="After the match" subtitle="Surprise deal → recovery meal → wheel → new list">
+        {screens.slice(12).map(s => (
+          <DCArtboard key={s.id} id={s.id} label={s.label} width={390} height={844}>
+            {s.el}
+          </DCArtboard>
+        ))}
+      </DCSection>
+    </DesignCanvas>
+  );
+}
+
+function App() {
+  return (
+    <div>
+      <div data-screen-label="Tappable phone">
+        <PhoneFlow />
+      </div>
+
+      <div id="canvas-section" data-screen-label="Canvas overview" style={{
+        borderTop: '1px solid #e5e5ea', marginTop: 40, position: 'relative',
+        height: '100vh', minHeight: 800,
+      }}>
+        <div style={{ position: 'absolute', top: 16, left: 16, zIndex: 50, padding: '8px 12px', borderRadius: 10, background: 'rgba(255,255,255,0.92)', backdropFilter: 'blur(8px)', boxShadow: '0 2px 8px rgba(0,0,0,0.08)' }}>
+          <div style={{ fontSize: 11, fontWeight: 700, color: '#cc0814', letterSpacing: 0.5, textTransform: 'uppercase' }}>Canvas overview</div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#0e0e10' }}>All 17 screens</div>
+        </div>
+        <AllScreens />
+      </div>
+
+      <TweaksOverlay />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
